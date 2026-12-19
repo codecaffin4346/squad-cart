@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Squad Cart — hostel group-order prototype</title>
+<style>
+  :root{
+    --orange:#fc8019; --orange-deep:#e06a00; --orange-soft:#fff1e4;
+    --ink:#282c3f; --muted:#686b78; --faint:#93959f;
+    --bg:#fffaf5; --card:#ffffff; --line:#f0e4d8; --line-soft:#f5ece2;
+    --green:#1ba672; --green-deep:#12805a; --green-soft:#e6f6ee;
+    --red:#b3261e; --red-soft:#fdecea;
+    --shadow:0 10px 30px rgba(124,45,18,.08);
+    --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --orange-soft:#3a2413; --ink:#f2ede7; --muted:#b8b2a8; --faint:#8d877d;
+      --bg:#171310; --card:#221c17; --line:#3a2f26; --line-soft:#2e2620;
+      --green-soft:#123527; --red:#ff9d94; --red-soft:#3d1a17;
+      --shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *{animation:none!important;transition:none!important} }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:calc(76px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  @media (min-width:900px){ body{padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))} }
+  button{font:inherit;cursor:pointer}
+  button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+
+  /* ---------- Header ---------- */
+  header{background:var(--orange);color:#fff;position:relative;overflow:hidden}
+  header::after{content:"";position:absolute;right:-70px;top:-70px;width:240px;height:240px;border-radius:50%;
+    background:rgba(255,255,255,.14);box-shadow:-90px 120px 0 -30px rgba(255,255,255,.10)}
+  .head-in{position:relative;z-index:1;padding-top:26px;padding-bottom:22px}
+  .label-pill{display:inline-flex;align-items:center;gap:7px;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.45);
+    padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.02em}
+  .label-pill .dot{width:7px;height:7px;border-radius:50%;background:#ffd9b8}
+  h1{margin:14px 0 6px;font-size:clamp(34px,7vw,52px);line-height:1.02;letter-spacing:-.03em;font-weight:900}
+  .tagline{margin:0;max-width:620px;font-size:clamp(15px,2.6vw,18px);line-height:1.5;color:#fff3e8}
+  .tagline b{color:#fff}
+  .group-bar{margin-top:20px;background:var(--card);color:var(--ink);border-radius:var(--radius);
+    padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;box-shadow:var(--shadow)}
+  .rest{display:flex;gap:12px;align-items:center;min-width:0}
+  .rest-badge{flex:0 0 auto;width:46px;height:46px;border-radius:14px;background:var(--orange-soft);
+    display:grid;place-items:center;color:var(--orange-deep)}
+  .rest h2{margin:0;font-size:17px;letter-spacing:-.01em}
+  .rest p{margin:3px 0 0;font-size:13px;color:var(--muted)}
+  .rest .star{color:var(--green-deep);font-weight:800}
+  .code-box{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;letter-spacing:.06em;
+    background:var(--orange-soft);border:1.5px dashed var(--orange);color:var(--orange-deep);
+    padding:9px 13px;border-radius:12px;font-size:15px}
+  @media (prefers-color-scheme: dark){ .code{color:#ffb37a} .rest-badge{color:#ffb37a} }
+  .copy-btn{min-height:44px;border:0;border-radius:12px;padding:0 18px;background:var(--ink);color:var(--bg);
+    font-weight:800;font-size:14px;display:inline-flex;align-items:center;gap:8px}
+  .copy-btn:active{transform:scale(.98)}
+
+  /* ---------- Layout ---------- */
+  .layout{display:grid;grid-template-columns:1fr;gap:18px;padding:20px 0 8px}
+  @media (min-width:900px){ .layout{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);align-items:start} }
+  /* Sticky only when the whole split panel fits the viewport height;
+     otherwise it would trap its own bottom (totals, last pay button) off-screen. */
+  @media (min-width:900px) and (min-height:1040px){ .side{position:sticky;top:16px} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;box-shadow:var(--shadow);margin-bottom:18px}
+  .step-head{display:flex;align-items:baseline;gap:10px;margin-bottom:4px}
+  .step-num{flex:0 0 auto;width:26px;height:26px;border-radius:50%;background:var(--orange);color:#fff;
+    font-size:14px;font-weight:900;display:grid;place-items:center;transform:translateY(4px)}
+  .card h2{margin:0;font-size:20px;letter-spacing:-.02em}
+  .hint{margin:6px 0 0 36px;color:var(--muted);font-size:14px;line-height:1.5}
+
+  /* ---------- People ---------- */
+  .people{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+  @media (min-width:560px){ .people{grid-template-columns:repeat(4,1fr)} }
+  .person{border:2px solid var(--line);background:var(--card);border-radius:16px;padding:12px;text-align:left;
+    color:var(--ink);min-height:44px;transition:border-color .15s,background .15s}
+  .person.active{border-color:var(--orange);background:var(--orange-soft)}
+  .person.shake{animation:shake .35s}
+  @keyframes shake{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+  .avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:15px;margin-bottom:8px}
+  .person .pname{font-weight:800;font-size:15px;display:block}
+  .person .host-tag{font-size:11px;font-weight:800;color:var(--orange-deep);text-transform:uppercase;letter-spacing:.06em}
+  @media (prefers-color-scheme: dark){ .person .host-tag{color:#ffb37a} }
+  .person .cap-line{font-size:12.5px;color:var(--muted);margin-top:3px;display:block}
+  .cap-bar{display:block;height:6px;border-radius:99px;background:var(--line-soft);margin-top:9px;overflow:hidden}
+  .cap-fill{display:block;height:100%;border-radius:99px;background:var(--green);transition:width .3s}
+  .cap-fill.near{background:var(--orange)}
+  .warn{display:none;margin:14px 0 0;background:var(--red-soft);color:var(--red);border-radius:12px;
+    padding:11px 14px;font-size:14px;font-weight:700;line-height:1.45}
+  .warn.show{display:block}
+
+  /* ---------- Menu ---------- */
+  .menu{display:grid;grid-template-columns:1fr;gap:12px;margin-top:16px}
+  @media (min-width:560px){ .menu{grid-template-columns:1fr 1fr} }
+  .item{border:1px solid var(--line);border-radius:16px;padding:15px;display:flex;flex-direction:column;gap:6px}
+  .item-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .veg-mark{flex:0 0 auto;width:18px;height:18px;border:2px solid var(--green);border-radius:4px;display:grid;place-items:center;margin-top:2px}
+  .veg-mark::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .veg-mark.nonveg{border-color:#a33b2e}.veg-mark.nonveg::after{background:#a33b2e;border-radius:0;
+    clip-path:polygon(50% 0,100% 100%,0 100%)}
+  .item h3{margin:0;font-size:16px;line-height:1.3;letter-spacing:-.01em}
+  .item .note{margin:0;color:var(--muted);font-size:13.5px;line-height:1.45;flex:1}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tag{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--line-soft);color:var(--muted)}
+  .tag.hot{background:var(--orange-soft);color:var(--orange-deep)}
+  @media (prefers-color-scheme: dark){ .tag.hot{color:#ffb37a} }
+  .item-foot{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+  .price{font-size:17px;font-weight:900}
+  .add-btn{min-height:44px;min-width:96px;border:1.5px solid var(--green);background:var(--card);color:var(--green-deep);
+    border-radius:12px;font-weight:900;letter-spacing:.05em;font-size:14px;box-shadow:0 3px 10px rgba(27,166,114,.16)}
+  .add-btn:active{transform:scale(.97)}
+  .stepper{display:inline-flex;align-items:center;gap:2px;background:var(--green);border-radius:12px;overflow:hidden;
+    box-shadow:0 3px 10px rgba(27,166,114,.25)}
+  .stepper button{width:44px;height:44px;border:0;background:transparent;color:#fff;font-size:20px;font-weight:900}
+  .stepper .qty{min-width:26px;text-align:center;color:#fff;font-weight:900}
+
+  /* ---------- Assistant ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 12px}
+  .chip{min-height:44px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+    border-radius:999px;padding:8px 15px;font-size:13.5px;font-weight:700}
+  .chip:active{border-color:var(--orange);background:var(--orange-soft)}
+  .ask-row{display:flex;gap:10px;flex-wrap:wrap}
+  .ask-row input{flex:1 1 220px;min-height:52px;border:1.5px solid var(--line);border-radius:14px;
+    padding:0 16px;font:inherit;font-size:15px;background:var(--card);color:var(--ink)}
+  .ask-row input::placeholder{color:var(--faint)}
+  .cta{min-height:52px;border:0;border-radius:14px;padding:0 24px;background:var(--orange);color:#fff;
+    font-weight:900;font-size:15px;box-shadow:0 6px 18px rgba(252,128,25,.35)}
+  .cta:active{transform:scale(.98)}
+  .suggest{border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-top:12px;
+    display:flex;gap:12px;align-items:flex-start}
+  .suggest .rank{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--orange-soft);
+    color:var(--orange-deep);font-weight:900;display:grid;place-items:center;font-size:14px}
+  @media (prefers-color-scheme: dark){ .suggest .rank{color:#ffb37a} }
+  .suggest h3{margin:2px 0 3px;font-size:15.5px}
+  .suggest p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
+  .suggest .s-add{margin-left:auto;flex:0 0 auto;min-height:44px;min-width:76px}
+
+  /* ---------- Split / checkout ---------- */
+  .split-person{padding:13px 0;border-bottom:1px dashed var(--line)}
+  .split-person:first-of-type{padding-top:6px}
+  .sp-head{display:flex;align-items:center;gap:10px}
+  .sp-head .avatar{width:30px;height:30px;font-size:13px;margin:0}
+  .sp-head .pname{font-weight:800}
+  .sp-head .due{margin-left:auto;font-size:17px;font-weight:900}
+  .sp-items{margin:8px 0 0 40px;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .sp-items .rm{border:0;background:none;color:var(--red);font-weight:800;font-size:13px;
+    min-height:36px;min-width:36px;padding:0 4px;vertical-align:middle}
+  .sp-math{margin:4px 0 0 40px;font-size:13px;color:var(--faint)}
+  .pay-btn{margin:10px 0 2px 40px;min-height:44px;border:0;border-radius:12px;padding:0 20px;
+    background:var(--green);color:#fff;font-weight:900;font-size:14px}
+  .pay-btn.paid{background:var(--green-soft);color:var(--green-deep)}
+  .pay-btn:disabled{background:var(--line-soft);color:var(--faint);cursor:default}
+  .totals{margin-top:16px;background:var(--orange-soft);border-radius:14px;padding:15px 16px}
+  .totals .row{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:14.5px}
+  .totals .row.grand{font-size:18px;font-weight:900;padding-top:10px;margin-top:6px;border-top:1px solid var(--line)}
+  .saved{margin-top:14px;background:var(--green-soft);color:var(--green-deep);border-radius:14px;
+    padding:13px 15px;font-weight:800;line-height:1.5;font-size:14.5px}
+  @media (prefers-color-scheme: dark){ .saved,.pay-btn.paid{color:#5fd6a8} }
+  .placed{display:none;margin-top:14px;text-align:center;background:var(--green);color:#fff;
+    border-radius:14px;padding:18px 16px}
+  .placed.show{display:block;animation:pop .35s}
+  @keyframes pop{from{transform:scale(.96);opacity:0}}
+  .placed .big{font-size:20px;font-weight:900;margin:0 0 4px}
+  .placed p{margin:0;font-size:14px;color:#e2f6ec;line-height:1.5}
+  .reset-btn{margin-top:14px;width:100%;min-height:48px;border:1.5px solid var(--line);background:var(--card);
+    color:var(--ink);border-radius:14px;font-weight:800;font-size:14.5px}
+
+  /* ---------- Why strip + footer ---------- */
+  .why{display:grid;grid-template-columns:1fr;gap:12px;margin:2px 0 20px}
+  @media (min-width:760px){ .why{grid-template-columns:repeat(3,1fr)} }
+  .why .card{margin:0}
+  .why h3{margin:0 0 6px;font-size:16px}
+  .why p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}
+  .why .icon{color:var(--orange-deep);margin-bottom:10px;display:block}
+  @media (prefers-color-scheme: dark){ .why .icon{color:#ffb37a} }
+  footer{padding:6px 0 30px;color:var(--faint);font-size:12.5px;line-height:1.6;text-align:center}
+
+  /* ---------- Mobile sticky bar ---------- */
+  .sticky-bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);
+    border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(0,0,0,.08);
+    padding:10px 16px calc(10px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+  @media (min-width:900px){ .sticky-bar{display:none} }
+  .sticky-in{max-width:1120px;margin:0 auto;display:flex;align-items:center;gap:14px}
+  .sticky-in .amt{font-size:18px;font-weight:900;line-height:1.15}
+  .sticky-in .sub{font-size:12.5px;color:var(--green-deep);font-weight:700}
+  .sticky-in a{margin-left:auto;min-height:48px;display:inline-flex;align-items:center;padding:0 22px;
+    background:var(--orange);color:#fff;border-radius:14px;font-weight:900;text-decoration:none;font-size:15px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap head-in">
+    <span class="label-pill"><span class="dot"></span>Prototype with mock data — not affiliated with Swiggy</span>
+    <h1>Squad Cart</h1>
+    <p class="tagline">One shared cart for the hostel floor. Everyone adds their own food, stays inside
+      <b>their own budget</b>, and pays <b>their own share</b> — one delivery, no bill-splitting chase.</p>
+
+    <div class="group-bar">
+      <div class="rest">
+        <span class="rest-badge" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16"/><path d="M5 11a7 7 0 0 1 14 0"/><path d="M12 4V2.5"/><path d="M3 15h18"/><path d="M5 19h14"/></svg>
+        </span>
+        <div>
+          <h2>Hostel Favourites</h2>
+          <p><span class="star">★ 4.3</span> · 25–30 min · mock menu · group order open</p>
+        </div>
+      </div>
+      <div class="code-box">
+        <span class="code" id="groupCode">VIT-FLOOR-4</span>
+        <button class="copy-btn" id="copyBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span id="copyLabel">Copy invite</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="layout">
+    <div>
+      <!-- 1 · People -->
+      <section class="card" aria-labelledby="h-people">
+        <div class="step-head"><span class="step-num">1</span><h2 id="h-people">Who's ordering?</h2></div>
+        <p class="hint">Tap a person, then add items for them. Each person's cap covers food <em>plus</em> their delivery share — the cart won't let anyone cross it.</p>
+        <div class="people" id="people"></div>
+        <p class="warn" id="warn" role="alert" aria-live="polite"></p>
+      </section>
+
+      <!-- 2 · Menu -->
+      <section class="card" aria-labelledby="h-menu">
+        <div class="step-head"><span class="step-num">2</span><h2 id="h-menu">Add to the shared cart</h2></div>
+        <p class="hint" id="menuHint">Adding as Nishi.</p>
+        <div class="menu" id="menu"></div>
+      </section>
+
+      <!-- 3 · Assistant -->
+      <section class="card" aria-labelledby="h-assist">
+        <div class="step-head"><span class="step-num">3</span><h2 id="h-assist">Ask the budget assistant</h2></div>
+        <p class="hint">Type the squad's constraints — budget, veg, spice, onion — and get three ranked picks from the menu.</p>
+        <div class="chips" id="chips"></div>
+        <form class="ask-row" id="askForm">
+          <input id="ask" type="text" value="veg, under ₹150 each, no onion"
+                 aria-label="Your constraints, for example: veg, under 150 rupees each, no onion" autocomplete="off">
+          <button class="cta" type="submit">Suggest</button>
+        </form>
+        <div id="suggestions" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <!-- 4 · Split + checkout -->
+    <aside class="side">
+      <section class="card" id="splitCard" aria-labelledby="h-split">
+        <div class="step-head"><span class="step-num">4</span><h2 id="h-split">Live split &amp; checkout</h2></div>
+        <p class="hint">No screenshots, no “pay me later” thread. Each person pays only their share; the order confirms when everyone has paid.</p>
+        <div id="split"></div>
+        <div class="totals" id="totals"></div>
+        <div class="saved" id="saved" aria-live="polite"></div>
+        <div class="placed" id="placed">
+          <p class="big">Order placed (demo) ✓</p>
+          <p id="placedText"></p>
+        </div>
+        <button class="reset-btn" id="resetBtn" type="button">Reset demo cart</button>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Why it works -->
+  <div class="why">
+    <section class="card">
+      <span class="icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16 15.2c2.6.2 4.7 1.9 5.4 4.8"/></svg></span>
+      <h3>Built for how hostels order</h3>
+      <p>Group ordering already happens over chat threads and one person's UPI. Squad Cart moves the whole ritual — collecting orders, caps, splits — into the cart itself.</p>
+    </section>
+    <section class="card">
+      <span class="icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>
+      <h3>Bigger baskets, one drop</h3>
+      <p>Four solo orders become one combined basket and a single delivery drop — better order value for the restaurant, fewer small trips for the delivery partner.</p>
+    </section>
+    <section class="card">
+      <span class="icon" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+      <h3>No free-riders</h3>
+      <p>Pay-before-confirm means nobody fronts money for the floor. The host can lock the cart, and a personal cap keeps every student's share predictable.</p>
+    </section>
+  </div>
+
+  <footer>
+    Squad Cart is a student concept prototype built for the Swiggy Food for Thought 2.0 case competition.
+    Restaurant, menu, prices and people are illustrative mock data — this is not a live ordering page and is not affiliated with Swiggy.
+  </footer>
+</main>
+
+<div class="sticky-bar" id="stickyBar">
+  <div class="sticky-in">
+    <div>
+      <div class="amt" id="stickyAmt">₹0</div>
+      <div class="sub" id="stickySub">Add items to start</div>
+    </div>
+    <a href="#splitCard">Review split</a>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var DELIVERY = 35; // combined delivery fee; solo orders pay this each
+
+  var people = [
+    { name:"Nishi", host:true,  cap:200, color:"#fc8019", cart:[], paid:false },
+    { name:"Aarav", host:false, cap:150, color:"#7c4dff", cart:[], paid:false },
+    { name:"Meera", host:false, cap:190, color:"#00897b", cart:[], paid:false },
+    { name:"Kabir", host:false, cap:250, color:"#3949ab", cart:[], paid:false }
+  ];
+
+  var menu = [
+    { name:"Paneer Butter Masala + 2 Naan", price:179, veg:true,  spice:"medium", onion:true,  protein:true,  best:true,  note:"Hostel classic — rich, filling, made for sharing the gravy." },
+    { name:"Veg Hakka Noodles",             price:139, veg:true,  spice:"medium", onion:true,  protein:false, best:false, note:"Quick wok toss, easy to split across the floor." },
+    { name:"Masala Dosa",                   price:99,  veg:true,  spice:"mild",   onion:false, protein:false, best:true,  note:"Crisp, light and very budget-safe." },
+    { name:"Idli Sambar (4 pc)",            price:79,  veg:true,  spice:"mild",   onion:false, protein:false, best:false, note:"The cheapest full plate on the menu." },
+    { name:"Chicken Biryani",               price:199, veg:false, spice:"spicy",  onion:true,  protein:true,  best:true,  note:"Weekend favourite, raita included." },
+    { name:"Egg Fried Rice",                price:149, veg:false, spice:"spicy",  onion:true,  protein:true,  best:false, note:"High protein, mid budget, zero fuss." },
+    { name:"Chole Bhature",                 price:129, veg:true,  spice:"spicy",  onion:true,  protein:true,  best:false, note:"The mess-fatigue cure." },
+    { name:"Grilled Veg Sandwich",          price:109, veg:true,  spice:"mild",   onion:false, protein:false, best:false, note:"Late-night safe, no onion, no regrets." },
+    { name:"Butter Chicken + Naan",         price:249, veg:false, spice:"medium", onion:true,  protein:true,  best:false, note:"The splurge pick — needs the biggest cap at the table." },
+    { name:"Peri Peri Fries + Cold Drink",  price:119, veg:true,  spice:"spicy",  onion:false, protein:false, best:false, note:"Snack for the group while mains land." }
+  ];
+
+  var active = 0;
+  var $ = function(id){ return document.getElementById(id); };
+  var inr = function(n){ return "₹" + n; };
+  var esc = function(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); };
+
+  function subtotal(p){ return p.cart.reduce(function(s,i){ return s + menu[i].price; }, 0); }
+  function qtyOf(p, idx){ return p.cart.filter(function(i){ return i === idx; }).length; }
+  function activePeople(){ return people.filter(function(p){ return subtotal(p) > 0; }); }
+
+  // Split the combined fee as evenly as possible, whole rupees, exact total.
+  function sharesFor(act){
+    var shares = {};
+    if (!act.length) return shares;
+    var base = Math.floor(DELIVERY / act.length), rem = DELIVERY - base * act.length;
+    act.forEach(function(p, i){ shares[p.name] = base + (i < rem ? 1 : 0); });
+    return shares;
+  }
+  function deliveryShares(){ return sharesFor(activePeople()); }
+  function dueOf(p, shares){ return subtotal(p) + (shares[p.name] || 0); }
+
+  // What everyone would owe if `extraPrice` were added to people[idx]'s cart.
+  // Caps cover food + delivery share, so a new joiner re-splits the fee too.
+  function projectedDues(idx, extraPrice){
+    var act = people.filter(function(p, i){
+      return subtotal(p) + (i === idx ? extraPrice : 0) > 0;
+    });
+    var shares = sharesFor(act), dues = {};
+    people.forEach(function(p, i){
+      dues[p.name] = subtotal(p) + (i === idx ? extraPrice : 0) + (shares[p.name] || 0);
+    });
+    return dues;
+  }
+
+  function warn(msg, personIdx){
+    var w = $("warn");
+    w.textContent = msg;
+    w.classList.toggle("show", !!msg);
+    if (msg && typeof personIdx === "number"){
+      var el = document.querySelectorAll(".person")[personIdx];
+      if (el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+    }
+  }
+
+  function addItem(idx){
+    var p = people[active], m = menu[idx];
+    var dues = projectedDues(active, m.price);
+    var over = people.filter(function(q){ return dues[q.name] > q.cap; })[0];
+    if (over){
+      var nowDue = dueOf(p, deliveryShares());
+      if (over === p){
+        warn(p.name + "'s cap is " + inr(p.cap) + " including their delivery share, and they're at " +
+             inr(nowDue) + " — " + m.name + " (" + inr(m.price) + ") would take them to " + inr(dues[p.name]) +
+             ". Ask the assistant below for something under " + inr(Math.max(0, p.cap - nowDue)) +
+             ", or remove an item first.", active);
+      } else {
+        warn("Adding this would re-split the delivery fee and push " + over.name + " to " +
+             inr(dues[over.name]) + ", over their " + inr(over.cap) + " cap. " +
+             over.name + " would need to drop an item first.", people.indexOf(over));
+      }
+      return;
+    }
+    warn("");
+    p.cart.push(idx);
+    p.paid = false; // cart changed after paying -> pay again for the new total
+    render();
+  }
+
+  function removeItem(personIdx, idx){
+    var p = people[personIdx], at = p.cart.indexOf(idx);
+    if (at > -1){ p.cart.splice(at, 1); p.paid = false; warn(""); render(); }
+  }
+
+  function renderPeople(){
+    var shares = deliveryShares();
+    $("people").innerHTML = people.map(function(p, i){
+      var sub = subtotal(p), due = dueOf(p, shares);
+      var pct = Math.min(100, Math.round(due / p.cap * 100));
+      return '<button type="button" class="person' + (i === active ? " active" : "") + '" data-person="' + i + '" ' +
+        'aria-pressed="' + (i === active) + '" aria-label="Order as ' + p.name + ', ' + inr(due) + ' of ' + inr(p.cap) + ' cap used including delivery share">' +
+        '<span class="avatar" style="background:' + p.color + '">' + p.name[0] + '</span>' +
+        '<span class="pname">' + p.name + (p.host ? ' <span class="host-tag">Host</span>' : "") + '</span>' +
+        '<span class="cap-line">' + inr(due) + ' of ' + inr(p.cap) + ' cap' +
+          (sub ? " (incl. " + inr(shares[p.name] || 0) + " delivery)" : "") +
+          (p.paid && sub ? " · paid ✓" : "") + '</span>' +
+        '<span class="cap-bar"><span class="cap-fill' + (pct >= 85 ? " near" : "") + '" style="width:' + pct + '%"></span></span>' +
+        '</button>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-person]"), function(el){
+      el.addEventListener("click", function(){ active = +el.getAttribute("data-person"); warn(""); render(); });
+    });
+    var ap = people[active];
+    $("menuHint").textContent = "Adding as " + ap.name + " — " +
+      inr(Math.max(0, ap.cap - dueOf(ap, shares))) + " of cap left (delivery share included).";
+  }
+
+  function renderMenu(){
+    var p = people[active];
+    $("menu").innerHTML = menu.map(function(m, i){
+      var q = qtyOf(p, i);
+      var tags = '<span class="tag">' + (m.veg ? "Veg" : "Non-veg") + '</span>' +
+                 '<span class="tag">' + m.spice + '</span>' +
+                 (m.onion ? "" : '<span class="tag">no onion</span>') +
+                 (m.protein ? '<span class="tag">high-protein</span>' : "") +
+                 (m.best ? '<span class="tag hot">Bestseller</span>' : "");
+      var action = q === 0
+        ? '<button type="button" class="add-btn" data-add="' + i + '" aria-label="Add ' + esc(m.name) + ' for ' + p.name + '">ADD +</button>'
+        : '<span class="stepper"><button type="button" data-dec="' + i + '" aria-label="Remove one ' + esc(m.name) + '">−</button>' +
+          '<span class="qty">' + q + '</span>' +
+          '<button type="button" data-add="' + i + '" aria-label="Add one more ' + esc(m.name) + '">+</button></span>';
+      return '<article class="item"><div class="item-top"><h3>' + esc(m.name) + '</h3>' +
+        '<span class="veg-mark' + (m.veg ? "" : " nonveg") + '" role="img" aria-label="' + (m.veg ? "Vegetarian" : "Non-vegetarian") + '"></span></div>' +
+        '<p class="note">' + esc(m.note) + '</p><div class="tags">' + tags + '</div>' +
+        '<div class="item-foot"><span class="price">' + inr(m.price) + '</span>' + action + '</div></article>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-add]"), function(el){
+      el.addEventListener("click", function(){ addItem(+el.getAttribute("data-add")); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-dec]"), function(el){
+      el.addEventListener("click", function(){ removeItem(active, +el.getAttribute("data-dec")); });
+    });
+  }
+
+  function renderSplit(){
+    var shares = deliveryShares(), act = activePeople();
+    var food = people.reduce(function(s,p){ return s + subtotal(p); }, 0);
+    var delivery = act.length ? DELIVERY : 0;
+
+    $("split").innerHTML = people.map(function(p, pi){
+      var sub = subtotal(p), share = shares[p.name] || 0, due = sub + share;
+      var grouped = {};
+      p.cart.forEach(function(i){ grouped[i] = (grouped[i] || 0) + 1; });
+      var items = Object.keys(grouped).map(function(k){
+        var m = menu[+k];
+        return esc(m.name) + (grouped[k] > 1 ? " ×" + grouped[k] : "") + " · " + inr(m.price * grouped[k]) +
+          '<button type="button" class="rm" data-rm="' + pi + ':' + k + '" aria-label="Remove one ' + esc(m.name) + ' from ' + p.name + '">✕</button>';
+      }).join("<br>");
+      var pay = sub === 0
+        ? '<button type="button" class="pay-btn" disabled>Nothing added yet</button>'
+        : '<button type="button" class="pay-btn' + (p.paid ? " paid" : "") + '" data-pay="' + pi + '" aria-pressed="' + p.paid + '">' +
+          (p.paid ? "Paid ✓" : "Pay " + inr(due) + " — " + p.name + "'s share") + '</button>';
+      return '<div class="split-person"><div class="sp-head">' +
+        '<span class="avatar" style="background:' + p.color + '">' + p.name[0] + '</span>' +
+        '<span class="pname">' + p.name + (p.host ? " (host)" : "") + '</span>' +
+        '<span class="due">' + inr(due) + '</span></div>' +
+        (sub ? '<div class="sp-items">' + items + '</div>' +
+               '<div class="sp-math">Food ' + inr(sub) + ' + delivery share ' + inr(share) + ' · cap ' + inr(p.cap) + '</div>'
+             : '<div class="sp-items">No items yet — tap ' + p.name + ' above and add from the menu.</div>') +
+        pay + '</div>';
+    }).join("");
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-rm]"), function(el){
+      el.addEventListener("click", function(){
+        var parts = el.getAttribute("data-rm").split(":");
+        removeItem(+parts[0], +parts[1]);
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-pay]"), function(el){
+      el.addEventListener("click", function(){
+        var p = people[+el.getAttribute("data-pay")];
+        p.paid = !p.paid;
+        render();
+      });
+    });
+
+    var soloFees = act.length * DELIVERY, savedAmt = soloFees - delivery;
+    $("totals").innerHTML =
+      '<div class="row"><span>Food subtotal (' + act.length + ' of 4 ordering)</span><span>' + inr(food) + '</span></div>' +
+      '<div class="row"><span>Combined delivery fee</span><span>' + inr(delivery) + '</span></div>' +
+      '<div class="row"><span>Same food as ' + act.length + ' solo order' + (act.length === 1 ? "" : "s") + ' — delivery alone</span><span>' + inr(soloFees) + '</span></div>' +
+      '<div class="row grand"><span>Combined order</span><span>' + inr(food + delivery) + '</span></div>';
+
+    $("saved").textContent = act.length > 1
+      ? "Squad saves " + inr(savedAmt) + " in delivery fees vs " + act.length + " solo orders (" +
+        act.length + " × " + inr(DELIVERY) + " = " + inr(soloFees) + ", one shared drop = " + inr(DELIVERY) + ")."
+      : "Add items for at least two people to see the shared-delivery saving.";
+
+    var allPaid = act.length > 0 && act.every(function(p){ return p.paid; });
+    $("placed").classList.toggle("show", allPaid);
+    if (allPaid){
+      $("placedText").textContent = act.length + " shares paid, one combined order of " + inr(food + delivery) +
+        " to Hostel Favourites (mock). One delivery drop for the whole squad — demo only, no real order was placed.";
+    }
+
+    $("stickyAmt").textContent = inr(food + delivery);
+    $("stickySub").textContent = act.length > 1
+      ? "Squad saves " + inr(savedAmt) + " on delivery"
+      : (act.length === 1 ? "One person ordering so far" : "Add items to start");
+  }
+
+  function render(){ renderPeople(); renderMenu(); renderSplit(); }
+
+  /* ---------- Assistant ---------- */
+  var chips = ["Veg, under ₹150 each, no onion", "Spicy non-veg under ₹200", "High-protein under ₹180"];
+  $("chips").innerHTML = chips.map(function(c){
+    return '<button type="button" class="chip" data-chip="' + esc(c) + '">' + esc(c) + '</button>';
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("[data-chip]"), function(el){
+    el.addEventListener("click", function(){
+      $("ask").value = el.getAttribute("data-chip");
+      assist();
+    });
+  });
+
+  function assist(){
+    var q = $("ask").value.toLowerCase();
+    var budgetMatch = q.match(/\d+/);
+    var budget = budgetMatch ? parseInt(budgetMatch[0], 10) : null;
+    var wantsNonVeg = /non[-\s]?veg|chicken|egg|meat/.test(q);
+    var wantsVeg = !wantsNonVeg && /\bveg\b|vegetarian/.test(q);
+    var noOnion = /no onion|without onion|onion[-\s]?free/.test(q);
+    var spicy = /spicy|hot|masala/.test(q) && !/not spicy|less spicy|mild/.test(q);
+    var mild = /mild|not spicy|less spicy/.test(q);
+    var protein = /protein|filling|heavy/.test(q);
+
+    var scored = menu.map(function(m, i){
+      if (budget !== null && m.price > budget) return null;
+      if (wantsVeg && !m.veg) return null;
+      if (wantsNonVeg && m.veg) return null;
+      if (noOnion && m.onion) return null;
+      if (mild && m.spice === "spicy") return null;
+      var score = 0, why = [];
+      if (budget !== null){ why.push("inside " + inr(budget)); score += m.price / budget; } // fuller plate for the budget
+      if (wantsVeg) why.push("veg");
+      if (wantsNonVeg) why.push("non-veg");
+      if (noOnion) why.push("no onion");
+      if (spicy && m.spice === "spicy"){ why.push("properly spicy"); score += 2; }
+      if (mild && m.spice === "mild"){ why.push("mild"); score += 1; }
+      if (protein && m.protein){ why.push("high-protein"); score += 2; }
+      if (m.best){ why.push("bestseller"); score += 0.5; }
+      return { m: m, i: i, score: score, why: why };
+    }).filter(Boolean).sort(function(a, b){ return b.score - a.score; }).slice(0, 3);
+
+    $("suggestions").innerHTML = scored.length
+      ? scored.map(function(s, r){
+          return '<div class="suggest"><span class="rank">' + (r + 1) + '</span><div>' +
+            '<h3>' + esc(s.m.name) + ' · ' + inr(s.m.price) + '</h3>' +
+            '<p>Why: ' + (s.why.length ? s.why.join(", ") + "; " : "") + esc(s.m.note) + '</p></div>' +
+            '<button type="button" class="add-btn s-add" data-suggest="' + s.i + '" aria-label="Add ' + esc(s.m.name) + ' for ' + people[active].name + '">ADD +</button></div>';
+        }).join("")
+      : '<div class="suggest"><span class="rank">!</span><div><h3>Nothing on the mock menu fits all of that</h3>' +
+        '<p>Try raising the budget by ₹30 or dropping one constraint — the assistant only suggests real menu items, never invents dishes.</p></div></div>';
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-suggest]"), function(el){
+      el.addEventListener("click", function(){ addItem(+el.getAttribute("data-suggest")); });
+    });
+  }
+  $("askForm").addEventListener("submit", function(e){ e.preventDefault(); assist(); });
+
+  /* ---------- Copy invite + reset ---------- */
+  $("copyBtn").addEventListener("click", function(){
+    var text = "Join my Squad Cart group order — code VIT-FLOOR-4. Add your food, stay in your cap, pay only your share.";
+    function done(){
+      $("copyLabel").textContent = "Copied ✓";
+      setTimeout(function(){ $("copyLabel").textContent = "Copy invite"; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { $("copyLabel").textContent = "Code: VIT-FLOOR-4"; }
+      document.body.removeChild(ta);
+    }
+  });
+
+  function seed(){
+    // A realistic starting cart so the split and saving are visible on open.
+    people[0].cart = [2]; // Nishi — Masala Dosa ₹99 / cap ₹200
+    people[1].cart = [1]; // Aarav — Veg Hakka Noodles ₹139 / cap ₹150
+    people[2].cart = [0]; // Meera — Paneer Butter Masala ₹179 + ₹9 delivery = ₹188 / cap ₹190
+    people[3].cart = [4]; // Kabir — Chicken Biryani ₹199 / cap ₹250
+    people.forEach(function(p){ p.paid = false; });
+    active = 0;
+    warn("");
+  }
+  $("resetBtn").addEventListener("click", function(){ seed(); render(); assist(); });
+
+  seed();
+  render();
+  assist();
+})();
+</script>
+</body>
+</html>
